@@ -2,7 +2,11 @@ name: Deploy to GitHub Pages
 
 on:
   push:
-    branches: [main]
+    branches:
+      - main
+  pull_request:
+    branches:
+      - main
   workflow_dispatch:
 
 # 允许 Actions 读取源码、写入 Pages、并使用 OIDC 令牌部署
@@ -11,20 +15,21 @@ permissions:
   pages: write
   id-token: write
 
-# 同一时间只保留一次部署，避免冲突
+# 同一分支/PR 只保留最新一次运行，避免相互取消
 concurrency:
-  group: pages
+  group: pages-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 jobs:
   build:
+    name: Build
     runs-on: ubuntu-latest
     steps:
       - name: Checkout
-        uses: actions/checkout@v5
+        uses: actions/checkout@v7
 
       - name: Setup Node
-        uses: actions/setup-node@v5
+        uses: actions/setup-node@v7
         with:
           node-version: 24
           cache: npm
@@ -47,6 +52,8 @@ jobs:
           path: dist
 
   deploy:
+    if: github.event_name != 'pull_request'
+    name: Deploy
     needs: build
     runs-on: ubuntu-latest
     environment:
